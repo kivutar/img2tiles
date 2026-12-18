@@ -1,0 +1,4 @@
+Converts a Plan 9 image into the 8x8 tiles of a console (Sega Master System, Mega Drive): sprite sheets frame by frame, or maps with their tilemap, merging identical and mirrored tiles; also reads or writes the palette file. AI-generated with Claude.
+
+usage: img2tiles [-m sms|md] [-p palette | -P palette] [-f wxh | -n map [-c]] image >tiles.bin
+install: mk install, or mk install BIN=$home/bin/$objtype
