@@ -1,0 +1,28 @@
+#!/bin/rc
+# folder2c dir name [bank]: put each file of dir in a C array, in name.c, declared in name.h, like devkitSMS's folder2c
+rfork e
+if(! ~ $#* 2 3){
+	echo 'usage: folder2c dir name [bank]' >[1=2]
+	exit usage
+}
+bank=$3
+if(~ $#bank 0)
+	bank=0
+>$2.c
+>$2.h
+for(f in `{ls $1}){
+	v=`{basename $f | sed 's/[^a-zA-Z0-9_]/_/g'}
+	xd -1x $f | awk -v 'v='$v -v 'bank='$bank -v 'c='$2.c '
+	{
+		for(i = 2; i <= NF; i++)
+			b[n++] = $i
+	}
+	END {
+		printf "extern const unsigned char\t%s[%d];\n", v, n
+		printf "#define\t\t\t\t%s_size %d\n", v, n
+		printf "#define\t\t\t\t%s_bank %d\n", v, bank
+		printf "const unsigned char %s[%d]={\n", v, n >>c
+		for(i = 0; i < n; i++)
+			printf "0x%s%s", b[i], (i == n-1 ? "};\n\n" : i%16 == 15 ? ",\n" : ",") >>c
+	}' >>$2.h
+}
