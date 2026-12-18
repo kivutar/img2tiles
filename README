@@ -1,7 +1,7 @@
-Converts a Plan 9 image into the 8x8 tiles of a console (Sega Master System, Mega Drive): sprite sheets frame by frame, or maps with their tilemap, merging identical and mirrored tiles; also reads or writes the palette file. AI-generated with Claude.
+Converts a Plan 9 image into the 8x8 tiles of a console (Sega Master System, Mega Drive): sprite sheets frame by frame, or maps with their tilemap, merging identical and mirrored tiles; the colours of the palette file keep their numbers, new ones are added to it. AI-generated with Claude.
 
 folder2c puts each file of a folder in a C array, like the folder2c of devkitSMS.
 
-usage: img2tiles [-m sms|md] [-p palette | -P palette] [-f wxh | -n map [-c]] image >tiles.bin
+usage: img2tiles [-m sms|md] [-p palette] [-f wxh | -n map [-c]] image >tiles.bin
 usage: folder2c dir name [bank]
 install: mk install, or mk install BIN=$home/bin/$objtype RCBIN=$home/bin/rc

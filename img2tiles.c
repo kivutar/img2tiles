@@ -118,14 +118,14 @@ emalloc(ulong n)
 }
 
 int
-slot(uchar *l, int add)
+slot(uchar *l)
 {
 	int i;
 
 	for(i = 0; i < npal; i++)
 		if(memcmp(pal[i], l, 3) == 0)
 			return i;
-	if(!add || npal == Ncol)
+	if(npal == Ncol)
 		return -1;
 	memmove(pal[npal], l, 3);
 	return npal++;
@@ -138,7 +138,7 @@ readpal(char *name)
 	int fd, n;
 
 	if((fd = open(name, OREAD)) < 0)
-		sysfatal("%s: %r", name);
+		return;
 	n = readn(fd, e, sizeof e);
 	close(fd);
 	for(npal = 0; npal < Ncol && npal < n/mach->size; npal++)
@@ -154,13 +154,13 @@ writepal(char *name)
 	memset(e, 0, sizeof e);
 	for(i = 0; i < npal; i++)
 		mach->put(e + i*mach->size, pal[i]);
-	if((fd = create(name, OWRITE, 0666)) < 0 || write(fd, e, Ncol*mach->size) != Ncol*mach->size)
+	if((fd = create(name, OWRITE, 0666)) < 0 || write(fd, e, npal*mach->size) != npal*mach->size)
 		sysfatal("%s: %r", name);
 	close(fd);
 }
 
 void
-readpix(char *name, int add)
+readpix(char *name)
 {
 	Memimage *i, *t;
 	uchar *buf, *b, l[3];
@@ -186,8 +186,8 @@ readpix(char *name, int add)
 		l[0] = (b[2]*max + 127) / 255;
 		l[1] = (b[1]*max + 127) / 255;
 		l[2] = (b[0]*max + 127) / 255;
-		if((c = slot(l, add)) < 0)
-			sysfatal("%s: pixel %d,%d: colour not in the palette", name, k%wid, k/wid);
+		if((c = slot(l)) < 0)
+			sysfatal("%s: pixel %d,%d: more than %d colours", name, k%wid, k/wid, Ncol);
 		pix[k] = c;
 	}
 	free(buf);
@@ -290,30 +290,27 @@ map(char *name, int bycolumn)
 void
 usage(void)
 {
-	fprint(2, "usage: %s [-m sms|md] [-p palette | -P palette] [-f wxh | -n map [-c]] image\n", argv0);
+	fprint(2, "usage: %s [-m sms|md] [-p palette] [-f wxh | -n map [-c]] image\n", argv0);
 	exits("usage");
 }
 
 void
 main(int argc, char *argv[])
 {
-	char *m, *f, *s, *rpal, *wpal, *mapname;
+	char *m, *f, *s, *palname, *mapname;
 	uchar b[32];
-	int i, fw, fh, bycolumn;
+	int i, fw, fh, bycolumn, n;
 
 	m = "sms";
 	f = "8x8";
-	rpal = wpal = mapname = nil;
+	palname = mapname = nil;
 	bycolumn = 0;
 	ARGBEGIN{
 	case 'm':
 		m = EARGF(usage());
 		break;
 	case 'p':
-		rpal = EARGF(usage());
-		break;
-	case 'P':
-		wpal = EARGF(usage());
+		palname = EARGF(usage());
 		break;
 	case 'f':
 		f = EARGF(usage());
@@ -327,7 +324,7 @@ main(int argc, char *argv[])
 	default:
 		usage();
 	}ARGEND
-	if(argc != 1 || rpal != nil && wpal != nil)
+	if(argc != 1)
 		usage();
 	for(mach = machs; mach < machs + nelem(machs); mach++)
 		if(strcmp(mach->name, m) == 0)
@@ -343,11 +340,12 @@ main(int argc, char *argv[])
 		usage();
 
 	memimageinit();
-	if(rpal != nil)
-		readpal(rpal);
-	readpix(argv[0], rpal == nil);
-	if(wpal != nil)
-		writepal(wpal);
+	if(palname != nil)
+		readpal(palname);
+	n = npal;
+	readpix(argv[0]);
+	if(palname != nil && npal != n)
+		writepal(palname);
 	if(mapname != nil)
 		map(mapname, bycolumn);
 	else
